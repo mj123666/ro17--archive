@@ -2,131 +2,184 @@
 <html lang="zh">
 <head>
 <meta charset="UTF-8">
-<title>RO-17 / 封存档案</title>
+<title>RO-17 / 封存档案库</title>
 <style>
   body { background: #0a0a0a; color: #b0b0b0; font-family: 'Courier New', monospace; margin: 0; padding: 40px; overflow-x: hidden; animation: tv-flicker 8s infinite; }
   body::after { content: " "; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.15) 0px, rgba(0,0,0,0.15) 1px, transparent 1px, transparent 3px); pointer-events: none; z-index: 9999; }
   @keyframes tv-flicker { 0%, 100% { opacity: 1; } 12% { opacity: 0.85; } 15% { opacity: 1; } 60% { opacity: 0.92; } 63% { opacity: 1; } }
-  .header { border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 30px; }
-  .header h1 { font-size: 18px; letter-spacing: 4px; color: #8a0303; }
-  .search-box { margin: 40px 0; }
-  .search-box input { background: #111; border: 1px solid #444; color: #ccc; padding: 10px 14px; font-family: inherit; font-size: 14px; width: 280px; }
-  .search-box button { background: #1a1a1a; border: 1px solid #444; color: #999; padding: 10px 18px; font-family: inherit; cursor: pointer; }
-  .search-box button:hover { border-color: #8a0303; color: #ccc; }
-  .record { border-left: 2px solid #333; padding: 8px 16px; margin: 12px 0; font-size: 13px; color: #666; }
-  .record .id { color: #555; margin-right: 20px; }
-  .record.redacted { color: #222; background: #111; cursor: pointer; user-select: none; }
+  
+  .header h1 { font-size: 18px; letter-spacing: 4px; color: #8a0303; border-bottom: 1px solid #333; padding-bottom: 10px; }
+  .log { font-size: 13px; color: #555; margin-bottom: 30px; line-height: 1.5; }
+  .level-box { border: 1px dashed #444; padding: 20px; margin-bottom: 20px; display: none; }
+  .level-box.active { display: block; animation: glitch-in 0.4s steps(2); }
+  .level-box h3 { color: #ccc; margin-top: 0; font-size: 14px; }
+  .input-group { margin: 15px 0; }
+  input[type="text"] { background: #111; border: 1px solid #444; color: #ccc; padding: 8px 12px; font-family: inherit; width: 200px; }
+  button { background: #1a1a1a; border: 1px solid #444; color: #999; padding: 8px 16px; font-family: inherit; cursor: pointer; }
+  button:hover { border-color: #8a0303; color: #fff; }
+  .msg { font-size: 12px; margin-top: 10px; }
+  .msg.error { color: #8a0303; }
+  .msg.success { color: #4a4; }
+
+  /* 崩溃层 */
   #breach-layer { display: none; position: fixed; inset: 0; z-index: 10000; background: #000; color: #8a0303; padding: 80px 40px; font-size: 14px; line-height: 2; overflow-y: auto; }
   #breach-layer.show { display: block; animation: glitch-in 0.6s steps(2); }
-  @keyframes glitch-in { 0% { transform: translateX(-8px); opacity: 0; } 25% { transform: translateX(6px); } 50% { transform: translateX(-3px); opacity: 1; } 75% { transform: translateX(2px); } 100% { transform: translateX(0); } }
-  #final-gate { display: none; margin-top: 60px; border: 1px solid #8a0303; padding: 30px; }
-  #final-gate.show { display: block; }
-  #final-gate input { width: 200px; background: #111; border: 1px solid #444; color: #ccc; padding: 10px; font-family: inherit; }
-  #final-gate button { background: #1a1a1a; border: 1px solid #444; color: #999; padding: 10px 18px; font-family: inherit; cursor: pointer; }
-  #final-result { margin-top: 20px; font-size: 13px; }
-  .glitch-text { animation: text-glitch 0.15s infinite; }
-  @keyframes text-glitch { 0% { text-shadow: 2px 0 #8a0303, -2px 0 #00ffff; } 100% { text-shadow: -2px 0 #8a0303, 2px 0 #00ffff; } }
+  @keyframes glitch-in { 0% { transform: translateX(-8px); opacity: 0; } 50% { transform: translateX(6px); opacity: 1; } 100% { transform: translateX(0); } }
+  .red-text { color: #8a0303; }
 </style>
 </head>
 <body>
 
 <div class="header">
   <h1>RO-17 / 封存档案库</h1>
-  <p style="font-size:12px;color:#444;">状态：已终止 · 最后访问：1945-██-██ · 访问级别：未授权</p>
 </div>
 
-<p style="font-size:13px;color:#555;">
-  根据战后处置条例，以下记录已被移除或损毁。输入档案编号或关键词尝试检索残留数据。
-</p>
-
-<div class="search-box">
-  <input id="search-input" placeholder="输入关键词 / 档案编号...">
-  <button onclick="trySearch()">检索</button>
+<div class="log">
+  > 正在检索剩余数据...<br>
+  > 警告：检测到三处加密锁。必须按顺序解开才能访问核心档案。
 </div>
 
-<div id="record-list">
-  <div class="record"><span class="id">RO-17-001</span> 设施平面图（东部区域）</div>
-  <div class="record redacted" onclick="alert('该记录已被覆写。')">RO-17-002 ██████████</div>
-  <div class="record"><span class="id">RO-17-003</span> 人员轮值表（残缺）</div>
-  <div class="record redacted" onclick="alert('该记录已被覆写。')">RO-17-004 ██████</div>
-  <div class="record"><span class="id">RO-17-005</span> 设备维护日志（第 41 页之后缺失）</div>
+<!-- 第一层解密：图片 EXIF -->
+<div id="level1" class="level-box active">
+  <h3>[ 第一层：丢失的坐标 ]</h3>
+  <p>请查看线索图片的隐藏属性（EXIF），提取出 4 位数字编号。</p>
+  <div class="input-group">
+    <input type="text" id="pwd1" placeholder="输入4位编号">
+    <button onclick="checkL1()">验证</button>
+  </div>
+  <div id="msg1" class="msg"></div>
 </div>
 
+<!-- 第二层解密：音频频谱 -->
+<div id="level2" class="level-box">
+  <h3>[ 第二层：电机的轰鸣 ]</h3>
+  <p>音频背景里藏着一句英文。翻译成英文，全大写输入（例如：DRILL）。</p>
+  <div class="input-group">
+    <input type="text" id="pwd2" placeholder="输入英文单词">
+    <button onclick="checkL2()">验证</button>
+  </div>
+  <div id="msg2" class="msg"></div>
+</div>
+
+<!-- 第三层解密：日期转换 -->
+<div id="level3" class="level-box">
+  <h3>[ 第三层：实验日志 ]</h3>
+  <p>根据日记残页里的日期（月+日，如 0714），输入 4 位数字。</p>
+  <div class="input-group">
+    <input type="text" id="pwd3" placeholder="输入4位日期">
+    <button onclick="checkL3()">验证</button>
+  </div>
+  <div id="msg3" class="msg"></div>
+</div>
+
+<!-- 最终通关 -->
+<div id="final-box" class="level-box">
+  <h3>[ 核心档案已解锁 ]</h3>
+  <p class="red-text">警告：系统检测到防入侵协议。输入终极清场指令（SEAL-17）以终止连接。</p>
+  <div class="input-group">
+    <input type="text" id="pwdFinal" placeholder="CLEARANCE CODE">
+    <button onclick="checkFinal()">提交</button>
+  </div>
+  <div id="msgFinal" class="msg"></div>
+</div>
+
+<!-- 崩溃黑屏层 -->
 <div id="breach-layer">
-  <p class="glitch-text">> 检索请求已拦截。</p>
-  <p>> 检测到未授权访问模式。来源：外部。原因：关键词匹配。</p>
+  <p>> 检索请求已拦截。</p>
   <p>> 你本不该看到这一层。</p>
   <p style="color:#555;margin-top:40px;">残余数据流：</p>
   <p style="font-size:12px;color:#6a6a6a;">
     ... subject_07 在并入后第 3 分钟开始抽搐。<br>
     ... 电机转速异常上升，操作员被卷入。<br>
-    ... 建议：不要靠近任何仍在运转的设备。<br>
     ... 建议：不要回应它发出的声音，即使那听起来像人。
   </p>
-
-  <div id="final-gate">
-    <p style="color:#999;">输入清场指令以终止连接：</p>
-    <input id="final-password" type="text" placeholder="CLEARANCE CODE">
-    <button onclick="checkFinal()">提交</button>
-    <p id="final-result"></p>
+  <div style="margin-top: 50px;">
+      <button onclick="window.location.href='ending.html'">点击进入生还者档案</button>
   </div>
 </div>
 
 <script>
-const TRIGGER_WORD = "电钻";
-const FINAL_PASSWORD = "SEAL-17";
+// ================= 答案设置区 =================
+const ANSWER_L1 = "0714"; // 图片里藏的
+const ANSWER_L2 = "DRILL"; // 音频里藏的
+const ANSWER_L3 = "1107"; // 日记里藏的
+const ANSWER_FINAL = "SEAL-17"; // 终极密码
+// ==============================================
 
-function trySearch() {
-  const val = document.getElementById('search-input').value.trim();
-
-  if (val === TRIGGER_WORD || val === "RO-17-002" || val === "07") {
-    // 强制黑屏，不管声音有没有被拦截
-    document.getElementById('breach-layer').classList.add('show');
-    document.body.style.overflow = 'hidden';
-    
-    try {
-      playStaticNoise();
-    } catch (e) {}
-
+function checkL1() {
+  const val = document.getElementById('pwd1').value.trim();
+  if (val === ANSWER_L1) {
+    document.getElementById('msg1').innerHTML = "> 编号正确。正在获取音频文件...";
+    document.getElementById('msg1').className = "msg success";
     setTimeout(() => {
-      document.getElementById('final-gate').classList.add('show');
-    }, 3000);
-
+      document.getElementById('level1').classList.remove('active');
+      document.getElementById('level2').classList.add('active');
+      window.scrollTo(0, document.body.scrollHeight);
+    }, 1000);
   } else {
-    alert("检索结果：0 条。");
+    document.getElementById('msg1').innerHTML = "> 验证失败。";
+    document.getElementById('msg1').className = "msg error";
+  }
+}
+
+function checkL2() {
+  const val = document.getElementById('pwd2').value.trim().toUpperCase();
+  if (val === ANSWER_L2) {
+    document.getElementById('msg2').innerHTML = "> 音频解码成功。正在调取日志...";
+    document.getElementById('msg2').className = "msg success";
+    setTimeout(() => {
+      document.getElementById('level2').classList.remove('active');
+      document.getElementById('level3').classList.add('active');
+      window.scrollTo(0, document.body.scrollHeight);
+    }, 1000);
+  } else {
+    document.getElementById('msg2').innerHTML = "> 验证失败。";
+    document.getElementById('msg2').className = "msg error";
+  }
+}
+
+function checkL3() {
+  const val = document.getElementById('pwd3').value.trim();
+  if (val === ANSWER_L3) {
+    document.getElementById('msg3').innerHTML = "> 日期吻合。正在获取核心权限...";
+    document.getElementById('msg3').className = "msg success";
+    setTimeout(() => {
+      document.getElementById('level3').classList.remove('active');
+      document.getElementById('final-box').classList.add('active');
+      window.scrollTo(0, document.body.scrollHeight);
+    }, 1000);
+  } else {
+    document.getElementById('msg3').innerHTML = "> 验证失败。";
+    document.getElementById('msg3').className = "msg error";
+  }
+}
+
+function checkFinal() {
+  const val = document.getElementById('pwdFinal').value.trim().toUpperCase();
+  if (val === ANSWER_FINAL) {
+    document.body.style.overflow = 'hidden';
+    document.getElementById('breach-layer').classList.add('show');
+    try { playStaticNoise(); } catch(e) {}
+  } else {
+    document.getElementById('msgFinal').innerHTML = "> 指令无效。它注意到你了。";
+    document.getElementById('msgFinal').className = "msg error";
   }
 }
 
 let audioCtx;
 function playStaticNoise() {
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const len = audioCtx.sampleRate * 2;
-    const buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < len; i++) { data[i] = (Math.random() * 2 - 1) * 0.15; }
-    const source = audioCtx.createBufferSource();
-    source.buffer = buffer;
-    const gain = audioCtx.createGain();
-    gain.gain.value = 0.3;
-    source.connect(gain).connect(audioCtx.destination);
-    source.start();
-  } catch (e) {}
-}
-
-function checkFinal() {
-  const input = document.getElementById('final-password').value.trim().toUpperCase();
-  const result = document.getElementById('final-result');
-
-  if (input === FINAL_PASSWORD) {
-    result.innerHTML = '<span style="color:#4a4;">连接已终止。你听到了什么，但你不确定那是不是人类发出的。</span>';
-    window.location.href = 'ending.html';
-  } else {
-    result.innerHTML = '<span style="color:#8a0303;">指令无效。它注意到你了。</span>';
-    document.getElementById('breach-layer').style.animation = 'none';
-    setTimeout(() => { document.getElementById('breach-layer').style.animation = 'glitch-in 0.6s steps(2)'; }, 10);
-  }
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const len = audioCtx.sampleRate * 2;
+  const buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < len; i++) { data[i] = (Math.random() * 2 - 1) * 0.15; }
+  const source = audioCtx.createBufferSource();
+  source.buffer = buffer;
+  const gain = audioCtx.createGain();
+  gain.gain.value = 0.3;
+  source.connect(gain).connect(audioCtx.destination);
+  source.start();
 }
 </script>
 </body>
