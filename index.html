@@ -4,74 +4,28 @@
 <meta charset="UTF-8">
 <title>RO-17 / 封存档案</title>
 <style>
-  body {
-    background: #0a0a0a; color: #b0b0b0;
-    font-family: 'Courier New', monospace;
-    margin: 0; padding: 40px;
-    overflow-x: hidden;
-    animation: tv-flicker 8s infinite;
-  }
-  body::after {
-    content: " "; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-    background: repeating-linear-gradient(
-      0deg, rgba(0,0,0,0.15) 0px, rgba(0,0,0,0.15) 1px,
-      transparent 1px, transparent 3px
-    );
-    pointer-events: none; z-index: 9999;
-  }
-  @keyframes tv-flicker {
-    0%, 100% { opacity: 1; }
-    12% { opacity: 0.85; }
-    15% { opacity: 1; }
-    60% { opacity: 0.92; }
-    63% { opacity: 1; }
-  }
+  body { background: #0a0a0a; color: #b0b0b0; font-family: 'Courier New', monospace; margin: 0; padding: 40px; overflow-x: hidden; animation: tv-flicker 8s infinite; }
+  body::after { content: " "; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.15) 0px, rgba(0,0,0,0.15) 1px, transparent 1px, transparent 3px); pointer-events: none; z-index: 9999; }
+  @keyframes tv-flicker { 0%, 100% { opacity: 1; } 12% { opacity: 0.85; } 15% { opacity: 1; } 60% { opacity: 0.92; } 63% { opacity: 1; } }
   .header { border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 30px; }
   .header h1 { font-size: 18px; letter-spacing: 4px; color: #8a0303; }
   .search-box { margin: 40px 0; }
-  .search-box input {
-    background: #111; border: 1px solid #444; color: #ccc;
-    padding: 10px 14px; font-family: inherit; font-size: 14px; width: 280px;
-  }
-  .search-box button {
-    background: #1a1a1a; border: 1px solid #444; color: #999;
-    padding: 10px 18px; font-family: inherit; cursor: pointer;
-  }
+  .search-box input { background: #111; border: 1px solid #444; color: #ccc; padding: 10px 14px; font-family: inherit; font-size: 14px; width: 280px; }
+  .search-box button { background: #1a1a1a; border: 1px solid #444; color: #999; padding: 10px 18px; font-family: inherit; cursor: pointer; }
   .search-box button:hover { border-color: #8a0303; color: #ccc; }
-  .record {
-    border-left: 2px solid #333; padding: 8px 16px; margin: 12px 0;
-    font-size: 13px; color: #666;
-  }
+  .record { border-left: 2px solid #333; padding: 8px 16px; margin: 12px 0; font-size: 13px; color: #666; }
   .record .id { color: #555; margin-right: 20px; }
-  .record.redacted {
-    color: #222; background: #111; cursor: pointer;
-    user-select: none;
-  }
-  #breach-layer {
-    display: none; position: fixed; inset: 0; z-index: 10000;
-    background: #000; color: #8a0303; padding: 80px 40px;
-    font-size: 14px; line-height: 2; overflow-y: auto;
-  }
+  .record.redacted { color: #222; background: #111; cursor: pointer; user-select: none; }
+  #breach-layer { display: none; position: fixed; inset: 0; z-index: 10000; background: #000; color: #8a0303; padding: 80px 40px; font-size: 14px; line-height: 2; overflow-y: auto; }
   #breach-layer.show { display: block; animation: glitch-in 0.6s steps(2); }
-  @keyframes glitch-in {
-    0% { transform: translateX(-8px); opacity: 0; }
-    25% { transform: translateX(6px); }
-    50% { transform: translateX(-3px); opacity: 1; }
-    75% { transform: translateX(2px); }
-    100% { transform: translateX(0); }
-  }
-  #final-gate {
-    display: none; margin-top: 60px; border: 1px solid #8a0303; padding: 30px;
-  }
+  @keyframes glitch-in { 0% { transform: translateX(-8px); opacity: 0; } 25% { transform: translateX(6px); } 50% { transform: translateX(-3px); opacity: 1; } 75% { transform: translateX(2px); } 100% { transform: translateX(0); } }
+  #final-gate { display: none; margin-top: 60px; border: 1px solid #8a0303; padding: 30px; }
   #final-gate.show { display: block; }
   #final-gate input { width: 200px; background: #111; border: 1px solid #444; color: #ccc; padding: 10px; font-family: inherit; }
   #final-gate button { background: #1a1a1a; border: 1px solid #444; color: #999; padding: 10px 18px; font-family: inherit; cursor: pointer; }
   #final-result { margin-top: 20px; font-size: 13px; }
   .glitch-text { animation: text-glitch 0.15s infinite; }
-  @keyframes text-glitch {
-    0% { text-shadow: 2px 0 #8a0303, -2px 0 #00ffff; }
-    100% { text-shadow: -2px 0 #8a0303, 2px 0 #00ffff; }
-  }
+  @keyframes text-glitch { 0% { text-shadow: 2px 0 #8a0303, -2px 0 #00ffff; } 100% { text-shadow: -2px 0 #8a0303, 2px 0 #00ffff; } }
 </style>
 </head>
 <body>
@@ -126,14 +80,18 @@ function trySearch() {
   const val = document.getElementById('search-input').value.trim();
 
   if (val === TRIGGER_WORD || val === "RO-17-002" || val === "07") {
-    playStaticNoise();
+    // 强制黑屏，不管声音有没有被拦截
+    document.getElementById('breach-layer').classList.add('show');
+    document.body.style.overflow = 'hidden';
+    
+    try {
+      playStaticNoise();
+    } catch (e) {}
+
     setTimeout(() => {
-      document.getElementById('breach-layer').classList.add('show');
-      document.body.style.overflow = 'hidden';
-      setTimeout(() => {
-        document.getElementById('final-gate').classList.add('show');
-      }, 3000);
-    }, 400);
+      document.getElementById('final-gate').classList.add('show');
+    }, 3000);
+
   } else {
     alert("检索结果：0 条。");
   }
@@ -141,7 +99,35 @@ function trySearch() {
 
 let audioCtx;
 function playStaticNoise() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  const len = audioCtx.sampleRate * 2;
-  const buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-  const data = buffer.getChann
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const len = audioCtx.sampleRate * 2;
+    const buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < len; i++) { data[i] = (Math.random() * 2 - 1) * 0.15; }
+    const source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    const gain = audioCtx.createGain();
+    gain.gain.value = 0.3;
+    source.connect(gain).connect(audioCtx.destination);
+    source.start();
+  } catch (e) {}
+}
+
+function checkFinal() {
+  const input = document.getElementById('final-password').value.trim().toUpperCase();
+  const result = document.getElementById('final-result');
+
+  if (input === FINAL_PASSWORD) {
+    result.innerHTML = '<span style="color:#4a4;">连接已终止。你听到了什么，但你不确定那是不是人类发出的。</span>';
+    window.location.href = 'ending.html';
+  } else {
+    result.innerHTML = '<span style="color:#8a0303;">指令无效。它注意到你了。</span>';
+    document.getElementById('breach-layer').style.animation = 'none';
+    setTimeout(() => { document.getElementById('breach-layer').style.animation = 'glitch-in 0.6s steps(2)'; }, 10);
+  }
+}
+</script>
+</body>
+</html>
