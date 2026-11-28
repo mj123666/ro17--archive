@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>RO-17 / 封存档案</title>
+<style>
+  body {
+    background: #0a0a0a; color: #b0b0b0;
+    font-family: 'Courier New', monospace;
+    margin: 0; padding: 40px;
+    overflow-x: hidden;
+    animation: tv-flicker 8s infinite;
+  }
+  body::after {
+    content: " "; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    background: repeating-linear-gradient(
+      0deg, rgba(0,0,0,0.15) 0px, rgba(0,0,0,0.15) 1px,
+      transparent 1px, transparent 3px
+    );
+    pointer-events: none; z-index: 9999;
+  }
+  @keyframes tv-flicker {
+    0%, 100% { opacity: 1; }
+    12% { opacity: 0.85; }
+    15% { opacity: 1; }
+    60% { opacity: 0.92; }
+    63% { opacity: 1; }
+  }
+  .header { border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 30px; }
+  .header h1 { font-size: 18px; letter-spacing: 4px; color: #8a0303; }
+  .search-box { margin: 40px 0; }
+  .search-box input {
+    background: #111; border: 1px solid #444; color: #ccc;
+    padding: 10px 14px; font-family: inherit; font-size: 14px; width: 280px;
+  }
+  .search-box button {
+    background: #1a1a1a; border: 1px solid #444; color: #999;
+    padding: 10px 18px; font-family: inherit; cursor: pointer;
+  }
+  .search-box button:hover { border-color: #8a0303; color: #ccc; }
+  .record {
+    border-left: 2px solid #333; padding: 8px 16px; margin: 12px 0;
+    font-size: 13px; color: #666;
+  }
+  .record .id { color: #555; margin-right: 20px; }
+  .record.redacted {
+    color: #222; background: #111; cursor: pointer;
+    user-select: none;
+  }
+  #breach-layer {
+    display: none; position: fixed; inset: 0; z-index: 10000;
+    background: #000; color: #8a0303; padding: 80px 40px;
+    font-size: 14px; line-height: 2; overflow-y: auto;
+  }
+  #breach-layer.show { display: block; animation: glitch-in 0.6s steps(2); }
+  @keyframes glitch-in {
+    0% { transform: translateX(-8px); opacity: 0; }
+    25% { transform: translateX(6px); }
+    50% { transform: translateX(-3px); opacity: 1; }
+    75% { transform: translateX(2px); }
+    100% { transform: translateX(0); }
+  }
+  #final-gate {
+    display: none; margin-top: 60px; border: 1px solid #8a0303; padding: 30px;
+  }
+  #final-gate.show { display: block; }
+  #final-gate input { width: 200px; background: #111; border: 1px solid #444; color: #ccc; padding: 10px; font-family: inherit; }
+  #final-gate button { background: #1a1a1a; border: 1px solid #444; color: #999; padding: 10px 18px; font-family: inherit; cursor: pointer; }
+  #final-result { margin-top: 20px; font-size: 13px; }
+  .glitch-text { animation: text-glitch 0.15s infinite; }
+  @keyframes text-glitch {
+    0% { text-shadow: 2px 0 #8a0303, -2px 0 #00ffff; }
+    100% { text-shadow: -2px 0 #8a0303, 2px 0 #00ffff; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>RO-17 / 封存档案库</h1>
+  <p style="font-size:12px;color:#444;">状态：已终止 · 最后访问：1945-██-██ · 访问级别：未授权</p>
+</div>
+
+<p style="font-size:13px;color:#555;">
+  根据战后处置条例，以下记录已被移除或损毁。输入档案编号或关键词尝试检索残留数据。
+</p>
+
+<div class="search-box">
+  <input id="search-input" placeholder="输入关键词 / 档案编号...">
+  <button onclick="trySearch()">检索</button>
+</div>
+
+<div id="record-list">
+  <div class="record"><span class="id">RO-17-001</span> 设施平面图（东部区域）</div>
+  <div class="record redacted" onclick="alert('该记录已被覆写。')">RO-17-002 ██████████</div>
+  <div class="record"><span class="id">RO-17-003</span> 人员轮值表（残缺）</div>
+  <div class="record redacted" onclick="alert('该记录已被覆写。')">RO-17-004 ██████</div>
+  <div class="record"><span class="id">RO-17-005</span> 设备维护日志（第 41 页之后缺失）</div>
+</div>
+
+<div id="breach-layer">
+  <p class="glitch-text">> 检索请求已拦截。</p>
+  <p>> 检测到未授权访问模式。来源：外部。原因：关键词匹配。</p>
+  <p>> 你本不该看到这一层。</p>
+  <p style="color:#555;margin-top:40px;">残余数据流：</p>
+  <p style="font-size:12px;color:#6a6a6a;">
+    ... subject_07 在并入后第 3 分钟开始抽搐。<br>
+    ... 电机转速异常上升，操作员被卷入。<br>
+    ... 建议：不要靠近任何仍在运转的设备。<br>
+    ... 建议：不要回应它发出的声音，即使那听起来像人。
+  </p>
+
+  <div id="final-gate">
+    <p style="color:#999;">输入清场指令以终止连接：</p>
+    <input id="final-password" type="text" placeholder="CLEARANCE CODE">
+    <button onclick="checkFinal()">提交</button>
+    <p id="final-result"></p>
+  </div>
+</div>
+
+<script>
+const TRIGGER_WORD = "电钻";
+const FINAL_PASSWORD = "SEAL-17";
+
+function trySearch() {
+  const val = document.getElementById('search-input').value.trim();
+
+  if (val === TRIGGER_WORD || val === "RO-17-002" || val === "07") {
+    playStaticNoise();
+    setTimeout(() => {
+      document.getElementById('breach-layer').classList.add('show');
+      document.body.style.overflow = 'hidden';
+      setTimeout(() => {
+        document.getElementById('final-gate').classList.add('show');
+      }, 3000);
+    }, 400);
+  } else {
+    alert("检索结果：0 条。");
+  }
+}
+
+let audioCtx;
+function playStaticNoise() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const len = audioCtx.sampleRate * 2;
+  const buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const data = buffer.getChann
