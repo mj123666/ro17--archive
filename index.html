@@ -2,39 +2,52 @@
 <html lang="zh">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>RO-17 内部调查局</title>
 <style>
-    /* 黑客终端风格 */
+    /* 适配手机和电脑的黑客终端风格 */
     body { background: #050505; color: #33ff33; font-family: 'Courier New', monospace; margin: 0; padding: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
     #login-screen { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; }
-    #terminal-screen { display: none; flex: 1; padding: 20px 20px 60px 20px; overflow-y: auto; position: relative; }
     
-    .top-bar { border-bottom: 1px solid #33ff33; padding-bottom: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; }
-    input[type="text"], input[type="password"] { background: #000; border: 1px solid #33ff33; color: #33ff33; padding: 8px; font-family: inherit; width: 300px; outline: none; }
-    button { background: #1a331a; border: 1px solid #33ff33; color: #33ff33; padding: 8px 16px; cursor: pointer; font-family: inherit; margin-top: 10px; }
-    button:hover { background: #33ff33; color: #000; }
+    /* 终端页面布局 */
+    #terminal-screen { display: none; flex-direction: column; height: 100vh; width: 100%; }
+    .top-bar { border-bottom: 1px solid #33ff33; padding: 10px 15px; display: flex; justify-content: space-between; font-size: 12px; flex-shrink: 0; }
+    
+    /* 核心分栏（手机上下分，电脑左右分） */
+    .main-layout { display: flex; flex: 1; overflow: hidden; flex-direction: column; }
+    @media (min-width: 600px) {
+        .main-layout { flex-direction: row; }
+        .sidebar { width: 250px; border-right: 1px solid #33ff33; border-bottom: none; height: 100%; }
+        .viewer { height: 100%; }
+    }
 
-    /* 文件管理系统 */
-    .main-layout { display: flex; gap: 20px; height: 75vh; }
-    .sidebar { width: 250px; border: 1px solid #33ff33; padding: 10px; overflow-y: auto; background: #0a0a0a; flex-shrink: 0; }
+    /* 左侧文件库 */
+    .sidebar { height: 35%; overflow-y: auto; background: #0a0a0a; border-bottom: 1px solid #33ff33; flex-shrink: 0; padding: 10px; }
     .file-item { padding: 8px; cursor: pointer; border-bottom: 1px dashed #1a331a; font-size: 13px; }
     .file-item:hover { background: #1a331a; color: #fff; }
     .file-item.active { background: #33ff33; color: #000; }
     
-    .viewer { flex: 1; border: 1px solid #33ff33; padding: 20px; background: #000; overflow-y: auto; position: relative; }
-    .viewer h3 { margin-top: 0; border-bottom: 1px solid #33ff33; padding-bottom: 10px; }
-    .content-text { font-size: 14px; line-height: 1.6; color: #ccc; white-space: pre-wrap; }
+    /* 右侧内容区 */
+    .viewer { flex: 1; display: flex; flex-direction: column; background: #000; overflow: hidden; }
+    .viewer h3 { margin: 0; padding: 15px; border-bottom: 1px solid #33ff33; flex-shrink: 0; font-size: 16px; }
+    .content-text { flex: 1; padding: 15px; font-size: 14px; line-height: 1.6; color: #ccc; white-space: pre-wrap; overflow-y: auto; }
+
+    /* 底部输入框（放在内容区的最下方） */
+    #command-bar { background: #111; border-top: 1px solid #33ff33; padding: 10px 15px; display: flex; align-items: center; flex-shrink: 0; }
+    #command-bar span { margin-right: 10px; font-weight: bold; }
+    #command-input { flex: 1; background: transparent; border: none; color: #33ff33; font-family: inherit; font-size: 16px; outline: none; }
     
-    /* 底部命令行输入框 */
-    #command-bar { display: none; position: absolute; bottom: 0; left: 0; right: 0; background: #0a0a0a; border-top: 1px dashed #33ff33; padding: 15px 20px; z-index: 100; }
-    #command-input { width: 90%; background: transparent; border: none; color: #33ff33; font-family: inherit; font-size: 16px; outline: none; }
-    
+    /* 输入框和按钮的通用样式 */
+    input[type="text"], input[type="password"] { background: #000; border: 1px solid #33ff33; color: #33ff33; padding: 8px; font-family: inherit; width: 200px; outline: none; }
+    button { background: #1a331a; border: 1px solid #33ff33; color: #33ff33; padding: 8px 16px; cursor: pointer; font-family: inherit; margin-top: 10px; }
+    button:hover { background: #33ff33; color: #000; }
+
     /* 干扰弹窗 */
-    #alert-popup { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #300; border: 2px solid #f00; color: #f00; padding: 30px; z-index: 1000; text-align: center; font-weight: bold; animation: flash 1s infinite;}
+    #alert-popup { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #300; border: 2px solid #f00; color: #f00; padding: 30px; z-index: 1000; text-align: center; font-weight: bold; animation: flash 1s infinite; width: 80%; max-width: 300px;}
     
     /* 最终倒计时黑屏 */
     #kill-layer { display: none; position: fixed; inset: 0; background: #000; color: #ff0000; z-index: 9999; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
-    #timer { font-size: 80px; font-weight: bold; font-family: monospace; margin: 20px 0; }
+    #timer { font-size: 60px; font-weight: bold; font-family: monospace; margin: 20px 0; }
     @keyframes flash { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
     
     /* 扫描线滤镜 */
@@ -60,7 +73,7 @@
     </div>
     
     <div class="main-layout">
-        <!-- 左侧文件库 -->
+        <!-- 左侧（手机上变成上方）文件库 -->
         <div class="sidebar">
             <div class="file-item" onclick="loadFile(this, 'f1')">[TXT] 01_调查简报.txt</div>
             <div class="file-item" onclick="loadFile(this, 'f2')">[TXT] 02_研究员日记.txt</div>
@@ -73,64 +86,60 @@
             <div class="file-item" onclick="loadFile(this, 'f9')">[TXT] 09_最后的警告.txt</div>
         </div>
 
-        <!-- 右侧内容区 -->
+        <!-- 右侧（手机上变成下方）内容区 -->
         <div class="viewer">
-            <h3 id="viewer-title">请选择左侧文件</h3>
+            <h3 id="viewer-title">请选择上方文件</h3>
             <div id="viewer-content" class="content-text">
                 正在等待指令...
+            </div>
+            <!-- 输入框直接嵌在内容区最下面 -->
+            <div id="command-bar">
+                <span>> 输入指令：</span>
+                <input type="text" id="command-input" placeholder="在此输入密码..." autocomplete="off">
             </div>
         </div>
     </div>
 </div>
 
-<!-- 底部命令行输入框 -->
-<div id="command-bar">
-    <span>> 输入系统指令：</span>
-    <input type="text" id="command-input" placeholder="在此输入密码或指令..." autocomplete="off">
-</div>
-
 <!-- 强制警报弹窗 -->
 <div id="alert-popup">
-    ⚠️ 警告 ⚠️<br>
+    ⚠️ 警告 ⚠️<br><br>
     系统检测到正在查阅违禁档案。<br>
-    你的 IP 已被锁定。<br>
-    <button onclick="closeAlert()" style="border-color: #f00; color: #f00; margin-top: 20px;">强制关闭</button>
+    你的 IP 已被锁定。<br><br>
+    <button onclick="closeAlert()" style="border-color: #f00; color: #f00; margin-top: 10px;">强制关闭</button>
 </div>
 
 <!-- 最终倒计时 -->
 <div id="kill-layer">
-    <div class="warning-text" style="font-size: 20px; letter-spacing: 5px;">⚠️ 致命错误：清场协议已启动 ⚠️</div>
+    <div style="font-size: 18px; letter-spacing: 2px;">⚠️ 致命错误 ⚠️</div>
+    <div style="font-size: 14px; margin-top: 10px;">清场协议已启动</div>
     <div id="timer">10:00</div>
-    <div class="warning-text" style="font-size: 16px;">“它”正在逼近你的位置。</div>
-    <p style="margin-top: 50px; color: #555;">(倒计时结束后，将自动跳转唯一生还者档案)</p>
+    <div style="font-size: 14px;">“它”正在逼近你的位置。</div>
+    <p style="margin-top: 40px; color: #555; font-size: 12px; padding: 0 20px;">(倒计时结束后，将自动跳转生还者档案)<br><br>提示：测试时可直接点击数字跳过</p>
 </div>
 
 <script>
-    // ================= 游戏核心逻辑 =================
-
-    // 登录密码
     const LOGIN_PASS = "1945"; 
 
     function doLogin() {
         const val = document.getElementById('login-pass').value.trim();
         if (val === LOGIN_PASS) {
             document.getElementById('login-screen').style.display = 'none';
-            document.getElementById('terminal-screen').style.display = 'block';
-            document.getElementById('command-bar').style.display = 'block';
-            // 自动打开第一份文件
+            document.getElementById('terminal-screen').style.display = 'flex';
             document.querySelector('.sidebar .file-item').click();
         } else {
             document.getElementById('login-msg').innerText = "> 密钥错误。系统已记录异常行为。";
         }
     }
 
-    // 加载文件内容
     function loadFile(element, fileId) {
         document.querySelectorAll('.file-item').forEach(el => el.classList.remove('active'));
         element.classList.add('active');
 
         const title = document.getElementById('viewer-title');
         const content = document.getElementById('viewer-content');
+        // 每次切换文件，将内容滚动回顶部
+        content.scrollTop = 0;
 
         if (fileId === 'f1') {
             title.innerText = "01_调查简报.txt";
@@ -164,7 +173,7 @@
         else if (fileId === 'f4') {
             title.innerText = "04_废墟坐标.jpg";
             content.innerHTML = `<p>正在加载图片...</p>
-            <div style="width: 100%; height: 200px; background: #111; border: 1px dashed #555; display: flex; justify-content: center; align-items: center; color: #666;">
+            <div style="width: 100%; height: 150px; background: #111; border: 1px dashed #555; display: flex; justify-content: center; align-items: center; color: #666; margin-top: 10px;">
                 [ 图片已损坏 / 坐标数据丢失 ]
             </div>
             <p style="color: #333; margin-top: 20px;">(肉眼看不见的编号：请全选这段文本： <span style="color: #000;">RO-17-002</span> )</p>`;
@@ -192,8 +201,8 @@
         else if (fileId === 'f8') {
             title.innerText = "08_背景录音.wav";
             content.innerHTML = `[录音播放中...滋滋...轰鸣声]
-            你隐约听到背景里有人在喊：“D-R-I-L-L...”
-            （如果你听到了，就在底部的指令栏把这个词敲进去试试。）`;
+你隐约听到背景里有人在喊：“D-R-I-L-L...”
+（如果你听到了，就在底部的指令栏把这个词敲进去试试。）`;
         }
         else if (fileId === 'f9') {
             title.innerText = "09_最后的警告.txt";
@@ -208,27 +217,19 @@
         document.getElementById('alert-popup').style.display = 'none';
     }
 
-    // 监听底部输入框的输入
+    // 监听输入框
     document.getElementById('command-input').addEventListener('input', function(e) {
         let val = this.value.toUpperCase();
-        
-        // 触发条件 1：如果玩家输入了 DRILL
-        if (val.includes("DRILL")) {
-            triggerFinalStage(); 
-        }
-        // 触发条件 2：如果玩家直接输入了终极密码 SEAL-17
-        if (val.includes("SEAL-17")) {
+        if (val.includes("DRILL") || val.includes("SEAL-17")) {
             triggerFinalStage();
         }
     });
 
-    // 触发最终倒计时
     function triggerFinalStage() {
         if (document.getElementById('kill-layer').style.display === 'flex') return;
-        
         document.getElementById('kill-layer').style.display = 'flex';
         
-        let timeLeft = 10 * 60; // 10分钟倒计时
+        let timeLeft = 10 * 60; 
         const timerEl = document.getElementById('timer');
 
         const interval = setInterval(() => {
@@ -243,7 +244,7 @@
             }
         }, 1000);
         
-        // 测试跳过（直接点击数字跳转）
+        // 允许测试跳过
         timerEl.style.cursor = "pointer";
         timerEl.onclick = () => { window.location.href = 'ending.html'; };
     }
