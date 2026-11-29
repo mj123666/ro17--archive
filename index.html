@@ -7,7 +7,7 @@
     /* 黑客终端风格 */
     body { background: #050505; color: #33ff33; font-family: 'Courier New', monospace; margin: 0; padding: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
     #login-screen { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; }
-    #terminal-screen { display: none; flex: 1; padding: 20px; overflow-y: auto; }
+    #terminal-screen { display: none; flex: 1; padding: 20px 20px 60px 20px; overflow-y: auto; position: relative; }
     
     .top-bar { border-bottom: 1px solid #33ff33; padding-bottom: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; }
     input[type="text"], input[type="password"] { background: #000; border: 1px solid #33ff33; color: #33ff33; padding: 8px; font-family: inherit; width: 300px; outline: none; }
@@ -15,8 +15,8 @@
     button:hover { background: #33ff33; color: #000; }
 
     /* 文件管理系统 */
-    .main-layout { display: flex; gap: 20px; height: 80vh; }
-    .sidebar { width: 250px; border: 1px solid #33ff33; padding: 10px; overflow-y: auto; background: #0a0a0a; }
+    .main-layout { display: flex; gap: 20px; height: 75vh; }
+    .sidebar { width: 250px; border: 1px solid #33ff33; padding: 10px; overflow-y: auto; background: #0a0a0a; flex-shrink: 0; }
     .file-item { padding: 8px; cursor: pointer; border-bottom: 1px dashed #1a331a; font-size: 13px; }
     .file-item:hover { background: #1a331a; color: #fff; }
     .file-item.active { background: #33ff33; color: #000; }
@@ -24,6 +24,10 @@
     .viewer { flex: 1; border: 1px solid #33ff33; padding: 20px; background: #000; overflow-y: auto; position: relative; }
     .viewer h3 { margin-top: 0; border-bottom: 1px solid #33ff33; padding-bottom: 10px; }
     .content-text { font-size: 14px; line-height: 1.6; color: #ccc; white-space: pre-wrap; }
+    
+    /* 底部命令行输入框 */
+    #command-bar { display: none; position: absolute; bottom: 0; left: 0; right: 0; background: #0a0a0a; border-top: 1px dashed #33ff33; padding: 15px 20px; z-index: 100; }
+    #command-input { width: 90%; background: transparent; border: none; color: #33ff33; font-family: inherit; font-size: 16px; outline: none; }
     
     /* 干扰弹窗 */
     #alert-popup { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #300; border: 2px solid #f00; color: #f00; padding: 30px; z-index: 1000; text-align: center; font-weight: bold; animation: flash 1s infinite;}
@@ -79,6 +83,12 @@
     </div>
 </div>
 
+<!-- 底部命令行输入框 -->
+<div id="command-bar">
+    <span>> 输入系统指令：</span>
+    <input type="text" id="command-input" placeholder="在此输入密码或指令..." autocomplete="off">
+</div>
+
 <!-- 强制警报弹窗 -->
 <div id="alert-popup">
     ⚠️ 警告 ⚠️<br>
@@ -89,7 +99,7 @@
 
 <!-- 最终倒计时 -->
 <div id="kill-layer">
-    <div class="warning-text">⚠️ 致命错误：清场协议已启动 ⚠️</div>
+    <div class="warning-text" style="font-size: 20px; letter-spacing: 5px;">⚠️ 致命错误：清场协议已启动 ⚠️</div>
     <div id="timer">10:00</div>
     <div class="warning-text" style="font-size: 16px;">“它”正在逼近你的位置。</div>
     <p style="margin-top: 50px; color: #555;">(倒计时结束后，将自动跳转唯一生还者档案)</p>
@@ -98,14 +108,15 @@
 <script>
     // ================= 游戏核心逻辑 =================
 
-    // 登录密码 (第一关：让玩家查阅资料推算出来的年份)
+    // 登录密码
     const LOGIN_PASS = "1945"; 
 
     function doLogin() {
         const val = document.getElementById('login-pass').value.trim();
         if (val === LOGIN_PASS) {
             document.getElementById('login-screen').style.display = 'none';
-            document.getElementById('terminal-screen').style.display = 'flex';
+            document.getElementById('terminal-screen').style.display = 'block';
+            document.getElementById('command-bar').style.display = 'block';
             // 自动打开第一份文件
             document.querySelector('.sidebar .file-item').click();
         } else {
@@ -115,14 +126,12 @@
 
     // 加载文件内容
     function loadFile(element, fileId) {
-        // 切换高亮
         document.querySelectorAll('.file-item').forEach(el => el.classList.remove('active'));
         element.classList.add('active');
 
         const title = document.getElementById('viewer-title');
         const content = document.getElementById('viewer-content');
 
-        // ======= 庞大的伪造数据文件库 =======
         if (fileId === 'f1') {
             title.innerText = "01_调查简报.txt";
             content.innerHTML = `机密等级：绝密
@@ -148,15 +157,13 @@
 [乱码]...#$%^&*...
 研究人员尝试将冤魂封印进 07 号机器的电钻中。
 但封印失败了。
-[系统提示：如果你想知道机器里到底在响什么，点击这个文件旁边的空白处试试。]
-<!-- 隐藏线索：玩家如果在网页源代码里看，会看到这一行 -->
-<!-- 警告：不要在网页里输入 DRILL 这个英文单词 -->
-... .- ...- . / -- . -.-. .... .. -. .`; // 摩斯密码 save machine
+[系统提示：如果你想知道机器里到底在响什么，看看网页源代码。]
+<!-- 警告：不要在指令栏输入 DRILL 这个英文单词，它会唤醒机器。 -->
+... .- ...- . / -- . -.-. .... .. -. .`;
         }
         else if (fileId === 'f4') {
             title.innerText = "04_废墟坐标.jpg";
             content.innerHTML = `<p>正在加载图片...</p>
-            <!-- 这是一个假图片，用于掩盖真相 -->
             <div style="width: 100%; height: 200px; background: #111; border: 1px dashed #555; display: flex; justify-content: center; align-items: center; color: #666;">
                 [ 图片已损坏 / 坐标数据丢失 ]
             </div>
@@ -167,7 +174,7 @@
             content.innerHTML = `> 正在执行协议...
 > 警告！要终止实验，必须在主控台输入最终指令！
 > 指令是一段口令，由当年封印失败的研究员留下，保存在乱码中。
-> 如果你解开了之前的谜题，就输入清场指令：[ 输入框已隐藏，请回到主界面或源代码寻找触发点 ]`;
+> 如果你解开了之前的谜题，就在底部的指令栏输入密码。`;
         }
         else if (fileId === 'f6') {
             title.innerText = "06_阵亡名单.txt (损坏)";
@@ -186,14 +193,13 @@
             title.innerText = "08_背景录音.wav";
             content.innerHTML = `[录音播放中...滋滋...轰鸣声]
             你隐约听到背景里有人在喊：“D-R-I-L-L...”
-            （如果你听到了，就把这个词输入主控台试试。）`;
+            （如果你听到了，就在底部的指令栏把这个词敲进去试试。）`;
         }
         else if (fileId === 'f9') {
             title.innerText = "09_最后的警告.txt";
             content.innerHTML = `它已经不在机器里了。
 它出来了。
 快跑。`;
-            // 打开这个文件时，触发恐怖弹窗！
             document.getElementById('alert-popup').style.display = 'block';
         }
     }
@@ -202,32 +208,27 @@
         document.getElementById('alert-popup').style.display = 'none';
     }
 
-    // 监听键盘输入（核心解密环节）
-    // 玩家无论在网页哪里按下键盘，都会记录，只要打出正确的密码，就会触发终局
-    let typedBuffer = "";
-    document.addEventListener('keydown', function(e) {
-        typedBuffer += e.key.toUpperCase();
-        
-        // 保持缓冲区长度
-        if(typedBuffer.length > 20) typedBuffer = typedBuffer.slice(-20);
+    // 监听底部输入框的输入
+    document.getElementById('command-input').addEventListener('input', function(e) {
+        let val = this.value.toUpperCase();
         
         // 触发条件 1：如果玩家输入了 DRILL
-        if (typedBuffer.includes("DRILL")) {
-            triggerFinalStage("SEAL-17"); // 解锁最终阶段
+        if (val.includes("DRILL")) {
+            triggerFinalStage(); 
         }
         // 触发条件 2：如果玩家直接输入了终极密码 SEAL-17
-        if (typedBuffer.includes("SEAL-17")) {
+        if (val.includes("SEAL-17")) {
             triggerFinalStage();
         }
     });
 
     // 触发最终倒计时
     function triggerFinalStage() {
-        if (document.getElementById('kill-layer').style.display === 'flex') return; // 防止重复触发
+        if (document.getElementById('kill-layer').style.display === 'flex') return;
         
         document.getElementById('kill-layer').style.display = 'flex';
         
-        let timeLeft = 10 * 60; // 10分钟倒计时 (为了测试可以改短，正式发给玩家改成130分钟或者20分钟)
+        let timeLeft = 10 * 60; // 10分钟倒计时
         const timerEl = document.getElementById('timer');
 
         const interval = setInterval(() => {
@@ -242,7 +243,7 @@
             }
         }, 1000);
         
-        // 测试跳过
+        // 测试跳过（直接点击数字跳转）
         timerEl.style.cursor = "pointer";
         timerEl.onclick = () => { window.location.href = 'ending.html'; };
     }
